@@ -1,76 +1,88 @@
-import express from "express"
-import mysql from 'mysql';
-import cors from 'cors'
-const app = express()
+import express from "express";
+import mysql from "mysql";
+import cors from "cors";
 
+const app = express();
 
 const db = mysql.createConnection({
-    host:"localhost",
-    user:"root",
-    password:"Ashuzeta9060@",
-    database:"test"
-})
+  host: "localhost",
+  user: "root",
+  password: "Ashuzeta9060@",
+  database: "test",
+});
 
+app.use(cors());
+app.use(express.json());
 
+// Test route
+app.get("/", (req, res) => {
+  res.json("Backend running");
+});
 
-app.use(express.json())
-app.use(cors())
-app.get("/",(req,res)=>{
-    res.json("hello this is backend")
-})
+// GET all books
+app.get("/books", (req, res) => {
+  const q = "SELECT * FROM books";
+  db.query(q, (err, data) => {
+    if (err) return res.status(500).json(err);
+    return res.json(data);
+  });
+});
 
+// GET book by ID (IMPORTANT)
+app.get("/books/:id", (req, res) => {
+  const q = "SELECT * FROM books WHERE id=?";
+  db.query(q, [req.params.id], (err, data) => {
+    if (err) return res.status(500).json(err);
+    return res.json(data[0]);
+  });
+});
 
-app.get("/books",(req,res)=>{
-    const q = "SELECT * FROM books"
-    db.query(q,(err,data)=>{
-        if(err)return res.json(err)
-        return res.json(data)
-    })
-})
+// ADD book
+app.post("/books", (req, res) => {
+  const q =
+    "INSERT INTO books (`title`,`description`,`price`,`cover`) VALUES (?)";
 
-app.post("/books",(req,res)=>{
-    const q = "INSERT INTO books (`title`,`desc`,`price`,`cover`)VALUES(?)"
-    const values = [
+  const values = [
     req.body.title,
-    req.body.desc,
-    req.body.price,
+    req.body.description,
+    Number(req.body.price),
     req.body.cover,
-    ]
-    db.query(q,[values],(err,data)=>{
-        if(err) return res.json(err)
-        else res.json("Book has been created successfully!")
+  ];
 
-    })
-})
+  db.query(q, [values], (err, data) => {
+    if (err) return res.status(500).json(err);
+    return res.json({ success: true });
+  });
+});
 
-app.delete("/books/:id",(req,res)=>{
-    const bookID=req.params.id
-    const q = "DELETE FROM books WHERE id=?"
+// DELETE book
+app.delete("/books/:id", (req, res) => {
+  const q = "DELETE FROM books WHERE id=?";
+  db.query(q, [req.params.id], (err) => {
+    if (err) return res.status(500).json(err);
+    return res.json({ success: true });
+  });
+});
 
-    db.query(q,[bookID],(err,data)=>{
-        if(err)return res.json(err)
-            return res.json("Book has been deleted successfully!")
-    })
-})
+// UPDATE book
+app.put("/books/:id", (req, res) => {
+  const q =
+    "UPDATE books SET `title`=?, `description`=?, `price`=?, `cover`=? WHERE id=?";
 
-app.put("/books/:id",(req,res)=>{
-    const bookID=req.params.id
-    const q = "UPDATE books SET `title`=?, `desc`=?, `price`=?, `cover`=? WHERE id=?"
-    const values = [
-        req.body.title,
-        req.body.desc,
-        req.body.price,
-        req.body.cover,
-        ]
-    db.query(q,[...values,bookID],(err,data)=>{
-        if(err)return res.json(err)
-            return res.json("Book has been updated successfully!")
-    })
-})
+  const values = [
+    req.body.title,
+    req.body.description,
+    Number(req.body.price),
+    req.body.cover,
+    req.params.id,
+  ];
 
+  db.query(q, values, (err) => {
+    if (err) return res.status(500).json(err);
+    return res.json({ success: true });
+  });
+});
 
-
-
-app.listen(8800,()=>{
-    console.log("Connected to backend")
-})
+app.listen(8800, () => {
+  console.log("Backend running on port 8800");
+});
